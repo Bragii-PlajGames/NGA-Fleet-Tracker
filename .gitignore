@@ -12,6 +12,8 @@
 !/src/
 !/src/Tracker.cs
 !/src/Replay.cs
+!/src/RawReader.cs
+!/src/ReaderChecks.cs
 !/src/Version.cs
 !/src/Setup.cs
 !/src/app.manifest
@@ -22,3 +24,6 @@
 !/.github/workflows/
 !/.github/workflows/build.yml
 !/.github/workflows/sign.yml
+!/CHANGELOG.md
+!/licenses/reader.tsv
+!/audit.py

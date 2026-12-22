@@ -8,7 +8,11 @@ This repository covers the desktop app and installer. Uploads require an eligibl
 
 ## Install and use
 
-Version 2.0.2 is an unsigned release candidate. Build it below or look under GitHub Releases once published. Check the release checksum with Get-FileHash before running the installer. Windows may warn about unsigned downloads.
+Version 2.1.0 is unsigned. Windows may warn about the download. Build from source below or use the signed-in profile menu on Fleet Command to download the Windows companion. Only game build 13699633 is supported. The hosted service requires approved membership.
+
+The SHA-256 of the distributed 2.1.0 installer is `d4a293e2e92a824283551deb8306bce77ca90a26f82f38b9d53f2b1a5219a835`. Check it with Get-FileHash before running. Independently rebuilt installers can have different archive timestamps.
+
+[Release notes](CHANGELOG.md) · [Code signing policy](SIGNING.md) · [Privacy policy](PRIVACY.md)
 
 1. Exit any running copy. Run NGA-Fleet-Tracker-Setup.exe on 64-bit Windows with .NET Framework 4.8. Review the privacy text. Online transfers default to off. Leaving them off resets connection settings on upgrade and keeps import history.
 2. Open the Start menu shortcut. Choose the game folder containing bin and replays. Only use trusted local game files.
@@ -27,3 +31,7 @@ Get-FileHash ./out/NGA-Fleet-Tracker-Setup.exe
 The build downloads a checksum-pinned tool archive from GitHub. For offline builds, prepopulate out/tools.zip with the verified archive in [Dependencies](DEPENDENCIES.md). The tests use simulated credentials, check that disabled transfers override saved automatic uploads, and read the installer payload without installing it. No game, private checkout or production login is required to build.
 
 Submit changes by pull request. Exclude replays, credentials and generated files. Explain changes to data collection, signing, build inputs and network destinations. Include test results.
+
+## Replay compatibility
+
+Version 2.1.0 supports build 13699633. The local reader pairs raw results with an empty-configuration normalized report. Unsupported builds are skipped until their fields have been verified. After updating, use Import history to retry.

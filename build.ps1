@@ -14,7 +14,7 @@ $zip=[IO.Compression.ZipFile]::OpenRead((Resolve-Path $archive))
 try {
     foreach($file in 'replayshark.exe','game_versions.toml','LICENSE','THIRD_PARTY_NOTICES.txt'){
         $dest=if($file -eq 'LICENSE'){'ReplayShark-LICENSE.txt'}else{$file}
-        [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry($file),"$stage/$dest",$true)
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry($file),(Join-Path $PSScriptRoot "$stage/$dest"),$true)
     }
 } finally { $zip.Dispose() }
 if((Get-FileHash "$stage/replayshark.exe").Hash -ne 'C5C0EBFBD99647CDF01B246A1ACEA23E4A14128915E7CF418858097C4249F292'){throw 'Unexpected reader'}
@@ -32,17 +32,20 @@ $app="$stage/NGA-Fleet-Tracker.exe"
 if($SignedTracker){
     if((Get-AuthenticodeSignature $SignedTracker).Status -ne 'Valid'){throw 'Invalid signature'}
     $info=(Get-Item $SignedTracker).VersionInfo
-    if($info.ProductName -ne 'NGA Fleet Tracker' -or $info.FileDescription -ne 'NGA Fleet Tracker' -or $info.ProductVersion -ne '2.0.2'){throw 'Unexpected signed app'}
+    if($info.ProductName -ne 'NGA Fleet Tracker' -or $info.FileDescription -ne 'NGA Fleet Tracker' -or $info.ProductVersion -ne '2.1.0'){throw 'Unexpected signed app'}
     Copy-Item $SignedTracker $app -Force
 }else{
-    Compile-Tracker /target:winexe "/out:$app" src/Replay.cs src/Tracker.cs
+    Compile-Tracker /target:winexe "/out:$app" src/Replay.cs src/RawReader.cs src/Tracker.cs
 }
 Copy-Item LICENSE,Readme.txt,PRIVACY.md,licenses/Lucide.txt $stage -Force
 $files='NGA-Fleet-Tracker.exe','replayshark.exe','game_versions.toml','LICENSE','THIRD_PARTY_NOTICES.txt','Readme.txt','PRIVACY.md','Lucide.txt','ReplayShark-LICENSE.txt' | ForEach-Object {Join-Path $stage $_}
 Compress-Archive -LiteralPath $files -DestinationPath out/tracker.zip -Force
 Compile-Tracker /define:SETUP /target:winexe "/r:$framework\Microsoft.CSharp.dll" '/resource:PRIVACY.md,privacy' '/resource:out/tracker.zip,tracker.zip' /out:out/NGA-Fleet-Tracker-Setup.exe src/Setup.cs
 if($Test){
-    Compile-Tracker /target:exe /define:OFFLINE_TEST /out:out/UiCheck.exe src/Replay.cs src/Tracker.cs
+    Compile-Tracker /target:exe /out:out/ReaderChecks.exe src/Replay.cs src/RawReader.cs src/ReaderChecks.cs
+    & ./out/ReaderChecks.exe
+    if($LASTEXITCODE){throw 'Reader tests failed'}
+    Compile-Tracker /target:exe /define:OFFLINE_TEST /out:out/UiCheck.exe src/Replay.cs src/RawReader.cs src/Tracker.cs
     & ./out/UiCheck.exe dummy 123 offline
     if($LASTEXITCODE){throw 'Offline test failed'}
     $check=Start-Process ./out/NGA-Fleet-Tracker-Setup.exe -ArgumentList '--verify' -PassThru -WindowStyle Hidden -Wait

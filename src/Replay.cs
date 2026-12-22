@@ -139,50 +139,29 @@ internal static class Replay
         return "\"" + arg.TrimEnd('\\') + "\"";
     }
 
-    static readonly System.Net.Http.HttpClient Data = new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate })
+    internal static Dictionary<string,string> Parse(string root, IList<FileInfo> files, System.Threading.CancellationToken stop)
     {
-        MaxResponseContentBufferSize = 8000000,
-        Timeout = TimeSpan.FromSeconds(90)
-    };
-    static string Constants(string build, System.Threading.CancellationToken stop)
-    {
-        var folder = Path.Combine(Base, "Data", "versions");
-        Directory.CreateDirectory(folder);
-        var file = Path.Combine(folder, build + ".json");
-        if (File.Exists(file))
-            return file;
-        System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls12;
-        var uri = "https://raw.githubusercontent.com/padtrack/wows-constants/main/data/versions/" + build + ".json?build=" + build;
-        using (var res = Data.GetAsync(uri, stop).GetAwaiter().GetResult())
-        {
-            if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
-                return null;
-            res.EnsureSuccessStatusCode();
-            var bytes = res.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
-            if (!(Json.DeserializeObject(Encoding.UTF8.GetString(bytes)) is Row))
-                throw new IOException("Invalid game version data.");
-            var tmp = file + "." + Guid.NewGuid();
-            File.WriteAllBytes(tmp, bytes);
-            File.Move(tmp, file);
-            return file;
-        }
-    }
-
-    internal static List<Row> Parse(string root, IList<FileInfo> files, System.Threading.CancellationToken stop = default)
-    {
+        var reports = new Dictionary<string,string>();
         stop.ThrowIfCancellationRequested();
-        if (files.Any(f => f.Build != files[0].Build))
-            return files.GroupBy(f => f.Build).SelectMany(g => Parse(root, g.ToList(), stop)).ToList();
-        var constants = Constants(files[0].Build, stop);
+        var supported = files.Where(f => f.Build == RawReader.SupportedBuild).ToList();
+        if (supported.Count == 0) return reports;
+        string Stem(FileInfo f) => Path.GetFileNameWithoutExtension(f.File);
+        if (supported.Select(Stem).Distinct(StringComparer.OrdinalIgnoreCase).Count() != supported.Count)
+            throw new InvalidDataException("Duplicate replay file names.");
         var exe = Path.Combine(Base, "replayshark.exe");
         using (var sha = SHA256.Create())
         using (var stream = File.OpenRead(exe))
             if (BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "") != "C5C0EBFBD99647CDF01B246A1ACEA23E4A14128915E7CF418858097C4249F292")
                 throw new InvalidDataException("Please reinstall the replay reader.");
-        var output = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
-        try
+        var temp = Path.Combine(Path.GetTempPath(), "nga-" + Guid.NewGuid());
+        var empty = Path.Combine(temp, "empty.json");
+        void Run(bool raw)
         {
-            var args = "-g " + Quote(root) + (constants == null ? "" : " -c " + Quote(constants)) + " battle-results --out-file " + Quote(output) + " " + string.Join(" ", files.Select(f => Quote(f.File)));
+            var output = Path.Combine(temp, raw ? "raw" : "report");
+            Directory.CreateDirectory(output);
+            stop.ThrowIfCancellationRequested();
+            var options = raw ? " battle-results --format raw" : " -c " + Quote(empty) + " battle-results --format normalized";
+            var args = "-g " + Quote(root) + options + " --out-dir " + Quote(output) + " " + string.Join(" ", supported.Select(f => Quote(f.File)));
             using (var p = Process.Start(new ProcessStartInfo(exe, args) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Base }))
             {
                 var elapsed = Stopwatch.StartNew();
@@ -204,22 +183,40 @@ internal static class Replay
                 }
 
                 stop.ThrowIfCancellationRequested();
-                if (p.ExitCode != 0 || !File.Exists(output))
-                    throw new InvalidDataException("Cannot read final results.");
+                // Raw mode returns 1 for mixed batches with missing final results.
+                if (p.ExitCode != 0 && !(raw && p.ExitCode == 1))
+                    throw new InvalidDataException("Reader failed.");
             }
+        }
 
-            var obj = Json.DeserializeObject(File.ReadAllText(output));
-            return obj is Row one ? new List<Row>
+        Directory.CreateDirectory(temp);
+        try
+        {
+            File.WriteAllText(empty, "{}");
+            Run(true);
+            Run(false);
+            foreach (var file in supported)
             {
-                one
+                stop.ThrowIfCancellationRequested();
+                string PathFor(string dir) => Path.Combine(temp, dir, Stem(file) + ".json");
+                Row Read(string dir) => (Row)Json.DeserializeObject(File.ReadAllText(PathFor(dir)));
+                if (!File.Exists(PathFor("raw")) || !File.Exists(PathFor("report"))) continue;
+                try
+                {
+                    reports[file.Arena] = RawReader.Payload(file, Read("report"), Read("raw"));
+                }
+                catch (Exception e) when (e is InvalidDataException || e is InvalidOperationException ||
+                    e is KeyNotFoundException || e is InvalidCastException || e is NullReferenceException ||
+                    e is OverflowException || e is ArgumentException || e is FormatException)
+                {
+                    // Never submit incomplete or mismatched reports.
+                }
             }
-
-            : Items(obj).ToList();
+            return reports;
         }
         finally
         {
-            if (File.Exists(output))
-                File.Delete(output);
+            Directory.Delete(temp, true);
         }
     }
 }

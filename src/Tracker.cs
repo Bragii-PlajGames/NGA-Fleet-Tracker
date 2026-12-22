@@ -166,7 +166,7 @@ internal sealed class Tracker : Form
 
     Tracker()
     {
-        Text = "NGA Fleet Tracker · 2.0.2";
+        Text = "NGA Fleet Tracker · 2.1.0";
         ClientSize = new Size(680, 644);
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 10);
@@ -233,7 +233,7 @@ internal sealed class Tracker : Form
                 return;
             }
 
-            if (File.Exists(Offline) && MessageBox.Show("Enable connections to nga.plajgames.com and GitHub for version data and selected uploads? See PRIVACY.md in your installation folder.", "Enable transfers", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            if (File.Exists(Offline) && MessageBox.Show("Enable connections to nga.plajgames.com for selected uploads? See PRIVACY.md in your installation folder.", "Enable transfers", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
             var user = await Post(entered, "{\"connect\":true}");
             File.Delete(Offline);
@@ -483,6 +483,8 @@ internal sealed class Tracker : Form
 #if OFFLINE_TEST
  await Task.Yield();
  requests++;
+ var capture=Environment.GetEnvironmentVariable("NGA_TEST_REPORTS");
+ if(!string.IsNullOrEmpty(capture)) File.AppendAllText(capture,json+Environment.NewLine);
  return new Row{{"arena",Replay.Json.Deserialize<Row>(json)["arena"]},{"status","imported"}};
 #else
         using (var msg = new HttpRequestMessage(HttpMethod.Post, SiteUrl + "/api/replays"))
@@ -549,7 +551,8 @@ internal sealed class Tracker : Form
                 {
                     skipped++;
                     incomplete.Add(f.File + "." + File.GetLastWriteTimeUtc(f.File).Ticks);
-                    Say("No readable final results for " + Path.GetFileName(f.File));
+                    Say(f.Build != RawReader.SupportedBuild ? "Unsupported game build " + f.Build + ". Check for a tracker update."
+                        : "No readable final results for " + Path.GetFileName(f.File));
                     continue;
                 }
 
@@ -593,33 +596,7 @@ internal sealed class Tracker : Form
         var result = new Dictionary<string, string>();
         try
         {
-            var matches = Replay.Parse(root, files, stop.Token);
-            foreach (var f in files)
-            {
-                try
-                {
-                    var match = matches.Single(r => Replay.Clean(((Row)r["metadata"])["timestamp"]).StartsWith(f.Stamp, StringComparison.Ordinal));
-                    result[f.Arena] = Replay.Payload(f, match);
-                }
-                catch (InvalidOperationException)
-                {
-                }
-                catch (InvalidDataException)
-                {
-                }
-                catch (KeyNotFoundException)
-                {
-                }
-                catch (InvalidCastException)
-                {
-                }
-                catch (NullReferenceException)
-                {
-                }
-                catch (OverflowException)
-                {
-                }
-            }
+            return Replay.Parse(root, files, stop.Token);
         }
         catch (InvalidDataException)
         {
