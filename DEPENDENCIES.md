@@ -7,7 +7,7 @@ The companion and installer use the [MIT licence](LICENSE). No game files or hos
 | Windows and .NET Framework 4.8 | System-provided WinForms, networking, DPAPI and Windows Script Host for shortcut creation. Build tools include PowerShell, WPF and the .NET SDK. No runtime installer is bundled. |
 | [Lucide](https://lucide.dev/license), lucide-react 1.93.0 | The anchor is drawn locally in NGA colours. [ISC and included Feather MIT notice](licenses/Lucide.txt) travel with the installer. |
 | [WoWS Toolkit v1.1.5](https://github.com/landaire/wows-toolkit/releases/tag/v1.1.5) | ReplayShark by Lander Brandt, MIT. Extract only replayshark.exe, game_versions.toml, LICENSE (renamed ReplayShark-LICENSE.txt) and THIRD_PARTY_NOTICES.txt. Preserve the upstream reader unchanged and unsigned. Ask upstream about signed releases. |
-| RawReader | Local build-specific mappings for game build 13699633. Two ReplayShark passes use raw results and an empty JSON configuration. No external version dataset is included or requested. |
+| RawReader | Mappings based on build 13699633 with additional compatibility checks for newer builds. Two ReplayShark passes use raw results and an empty JSON configuration. No external version dataset is included or requested. |
 | GitHub Actions | Checkout, artifact upload and SignPath submission pinned to commits in the workflows. Build infrastructure only. |
 
 ## SHA-256 pins

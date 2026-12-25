@@ -8,7 +8,7 @@ Minimise to keep watching in the system tray. Closing exits. Open the program af
 The tracker sends selected NA battle reports for your account to https://nga.plajgames.com.
 Only Clan Battles are shared. Other reports are personal. Matching scheduled events can show your attendance and counts to leadership.
 Both rosters, account IDs, statistics, equipment, times and arena ID are included. No raw replay or chat is sent.
-Only game build 13699633 is supported. Processing uses local game files and requires no version downloads.
+Build 13699633 and compatible newer replay layouts are supported. Processing uses local game files and requires no version downloads.
 Incomplete or unsupported replays may be skipped. Replay dates are interpreted in the local Windows time zone.
 If access expires or you sign out, create a new key. Disconnect on the site to revoke access.
 Settings are encrypted for the current Windows user. Imported arena IDs are kept in Data/imported.txt.

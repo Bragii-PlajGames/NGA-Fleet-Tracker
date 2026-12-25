@@ -32,7 +32,7 @@ $app="$stage/NGA-Fleet-Tracker.exe"
 if($SignedTracker){
     if((Get-AuthenticodeSignature $SignedTracker).Status -ne 'Valid'){throw 'Invalid signature'}
     $info=(Get-Item $SignedTracker).VersionInfo
-    if($info.ProductName -ne 'NGA Fleet Tracker' -or $info.FileDescription -ne 'NGA Fleet Tracker' -or $info.ProductVersion -ne '2.1.0'){throw 'Unexpected signed app'}
+    if($info.ProductName -ne 'NGA Fleet Tracker' -or $info.FileDescription -ne 'NGA Fleet Tracker' -or $info.ProductVersion -ne '2.2.0'){throw 'Unexpected signed app'}
     Copy-Item $SignedTracker $app -Force
 }else{
     Compile-Tracker /target:winexe "/out:$app" src/Replay.cs src/RawReader.cs src/Tracker.cs

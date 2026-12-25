@@ -17,7 +17,7 @@ internal static class Setup
         try
         {
             var target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NGA Fleet Tracker");
-            const string title = "NGA Fleet Tracker 2.1.0 · Windows x64";
+            const string title = "NGA Fleet Tracker 2.2.0 · Windows x64";
             if (!verify)
             {
                 if (!Environment.Is64BitOperatingSystem)

@@ -1,3 +1,7 @@
+# Fleet Tracker 2.2.0
+
+Newer game builds are checked automatically. Mixed-version batches are separated. Incompatible results remain unimported for manual retry after a tracker update.
+
 # Fleet Tracker 2.1.0
 
 Unsigned Windows x64 release for World of Warships NA build 13699633.

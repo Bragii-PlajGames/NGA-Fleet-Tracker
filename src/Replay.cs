@@ -143,8 +143,15 @@ internal static class Replay
     {
         var reports = new Dictionary<string,string>();
         stop.ThrowIfCancellationRequested();
-        var supported = files.Where(f => f.Build == RawReader.SupportedBuild).ToList();
+        var supported = files.Where(f => RawReader.CanTry(f.Build)).ToList();
         if (supported.Count == 0) return reports;
+        if (supported.Any(f => f.Build != supported[0].Build))
+        {
+            foreach (var group in supported.GroupBy(f => f.Build))
+                foreach (var pair in Parse(root, group.ToList(), stop))
+                    reports[pair.Key] = pair.Value;
+            return reports;
+        }
         string Stem(FileInfo f) => Path.GetFileNameWithoutExtension(f.File);
         if (supported.Select(Stem).Distinct(StringComparer.OrdinalIgnoreCase).Count() != supported.Count)
             throw new InvalidDataException("Duplicate replay file names.");

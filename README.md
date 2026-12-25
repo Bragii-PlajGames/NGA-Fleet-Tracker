@@ -8,9 +8,9 @@ This repository covers the desktop app and installer. Uploads require an eligibl
 
 ## Install and use
 
-Version 2.1.0 is unsigned. Windows may warn about the download. Build from source below or use the signed-in profile menu on Fleet Command to download the Windows companion. Only game build 13699633 is supported. The hosted service requires approved membership.
+Version 2.2.0 is unsigned. Windows may warn about the download. Build from source below or use the signed-in profile menu on Fleet Command to download the Windows companion. Build 13699633 and compatible later replay layouts are supported. The hosted service requires approved membership.
 
-The SHA-256 of the distributed 2.1.0 installer is `d4a293e2e92a824283551deb8306bce77ca90a26f82f38b9d53f2b1a5219a835`. Check it with Get-FileHash before running. Independently rebuilt installers can have different archive timestamps.
+The SHA-256 of the distributed 2.2.0 installer is `9fcc313ae134f89f5d7c4d86c9d823fe54cb62e3d096637e5b0ce074357621ab`. Check it with Get-FileHash before running. Independently rebuilt installers can have different archive timestamps.
 
 [Release notes](CHANGELOG.md) · [Code signing policy](SIGNING.md) · [Privacy policy](PRIVACY.md)
 
@@ -34,4 +34,4 @@ Submit changes by pull request. Exclude replays, credentials and generated files
 
 ## Replay compatibility
 
-Version 2.1.0 supports build 13699633. The local reader pairs raw results with an empty-configuration normalized report. Unsupported builds are skipped until their fields have been verified. After updating, use Import history to retry.
+The 2.2.0 release attempts newer game versions automatically. It checks the replay version, roster, result layout, counters and winner before preparing a report. It processes each version separately. Build 13699633 remains the tested baseline. Compatible layout checks cannot detect every field change. Some game updates will still need a new reader or mapping. Keep the original replays and use Import history to retry after updating.

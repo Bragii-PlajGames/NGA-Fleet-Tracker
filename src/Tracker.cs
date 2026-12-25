@@ -166,7 +166,7 @@ internal sealed class Tracker : Form
 
     Tracker()
     {
-        Text = "NGA Fleet Tracker · 2.1.0";
+        Text = "NGA Fleet Tracker · 2.2.0";
         ClientSize = new Size(680, 644);
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 10);
@@ -551,7 +551,8 @@ internal sealed class Tracker : Form
                 {
                     skipped++;
                     incomplete.Add(f.File + "." + File.GetLastWriteTimeUtc(f.File).Ticks);
-                    Say(f.Build != RawReader.SupportedBuild ? "Unsupported game build " + f.Build + ". Check for a tracker update."
+                    Say(!RawReader.CanTry(f.Build) ? "Unsupported game build " + f.Build + ". Check for a tracker update."
+                        : f.Build != RawReader.Baseline.ToString() ? "Build " + f.Build + " has incomplete or incompatible results. Replay kept for retry."
                         : "No readable final results for " + Path.GetFileName(f.File));
                     continue;
                 }

@@ -37,7 +37,8 @@ internal static class ReaderChecks
     static string Parse(Action<Row,object[]> alter)
     {
         var report = new Row {
-            ["metadata"] = new Row { ["timestamp"] = file.Stamp, ["match_group"] = file.Mode,
+            ["metadata"] = new Row { ["version"] = new Row { ["build"] = 14000000 },
+                ["battle_result"] = new Row { ["type"] = "Win", ["team_id"] = 0 }, ["timestamp"] = file.Stamp, ["match_group"] = file.Mode,
                 ["map"] = "Example", ["played_duration"] = 100 },
             ["players"] = new object[] {Player(0),Player(1)}
         };
@@ -71,6 +72,14 @@ internal static class ReaderChecks
         Reject((r,v)=>v[498]=1);
         Reject((r,v)=>v[438]=-1);
         Reject((r,v)=>v[415]=5.5m);
+        file.Build = "14000000";
+        if (Parse((r,v)=>{}).Length == 0) throw new Exception("Compatible update rejected");
+        Reject((r,v)=>((object[])r["commonList"])[3]=1);
+        Reject((r,v)=>v[275]=1);
+        Reject((r,v)=>v[415]=0m);
+        Reject((r,v)=>((Row)r["playersPublicInfo"])["10"]=new object[551]);
+        Reject((r,v)=>file.Build="14000001");
+        Reject((r,v)=>file.Build="13533378");
         Reject((r,v)=>file.Build="unknown");
         Console.WriteLine("Synthetic reader checks passed.");
     }

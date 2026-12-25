@@ -6,7 +6,9 @@ using Row = System.Collections.Generic.Dictionary<string, object>;
 // Pair raw and empty-config normalized outputs from the same replay.
 internal static class RawReader
 {
-    internal const string SupportedBuild = "13699633";
+    internal const int Baseline = 13699633;
+    internal static bool CanTry(string build) =>
+        int.TryParse(build, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) && n >= Baseline;
 
     static void Require(bool ok, string field)
     {
@@ -43,13 +45,23 @@ internal static class RawReader
 
     internal static string Payload(Replay.FileInfo file, Row report, Row raw)
     {
-        Require(file.Build == SupportedBuild, "unsupported build");
+        Require(CanTry(file.Build), "unsupported build");
+        var meta = (Row)report["metadata"];
+        bool newer = file.Build != Baseline.ToString();
         Require(Replay.Clean(raw["arenaUniqueID"]) == file.Arena &&
                 Replay.Clean(raw["accountDBID"]) == file.Account, "identity");
         var common = (object[])raw["commonList"];
         Require(common.Length == 18, "common layout");
         int winner = Number(common[3]);
         Require(winner <= 1, "winner");
+        // On later builds require independent evidence from the replay controller.
+        if (newer)
+        {
+            Require(meta.TryGetValue("version", out var version) && version is Row ver &&
+                Replay.Clean(ver["build"]) == file.Build, "version mismatch");
+            Require(meta.TryGetValue("battle_result", out var result) && result is Row outcome &&
+                Number(outcome["team_id"]) == winner, "winner mismatch");
+        }
         var players = Replay.Items(report["players"]).ToArray();
         var rows = (Row)raw["playersPublicInfo"];
         Require(players.Length == rows.Count && players.Length > 0, "roster");
@@ -63,10 +75,22 @@ internal static class RawReader
                     Replay.Clean(v[3]) == Replay.Clean(player["clan"]) &&
                     Number(v[6]) == Number(player["team_id"]) &&
                     Replay.Clean(v[7]) == Replay.Clean(player["ship_id"]), "player layout");
-            player["server_results"] = Statistics(v, (string)player["ship_class"] == "AirCarrier");
+            var stats = Statistics(v, (string)player["ship_class"] == "AirCarrier");
+            if (newer)
+            {
+                Require(Number(v[6]) <= 1 && Number(stats["kills"]) < players.Length, "invalid counters");
+                Require(stats["raw_xp"] != null || true.Equals(player["is_bot"]), "missing XP");
+                Require(Equals(v[87], v[275]) && Equals(v[88], v[276]), "effect mismatch");
+            }
+            player["server_results"] = stats;
         }
         var self = players.Single(p => true.Equals(p["is_self"]));
-        ((Row)report["metadata"])["results_battle_result"] = new Row {
+        if (newer)
+        {
+            var controller = (Row)meta["battle_result"];
+            Require(Replay.Clean(controller["type"]) == (Number(self["team_id"]) == winner ? "Win" : "Loss"), "result mismatch");
+        }
+        meta["results_battle_result"] = new Row {
             ["type"] = Number(self["team_id"]) == winner ? "Win" : "Loss", ["team_id"] = winner
         };
         return Replay.Payload(file, report);
